@@ -7,8 +7,15 @@ class IngestRequest(BaseModel):
 
 class IngestResponse(BaseModel):
     video_id: str
-    chunks_stored: int
-    cached: bool = False
+    status: str
+    status_url: str
+    chunks_stored: int | None = None
+
+class StatusResponse(BaseModel):
+    video_id: str
+    status: str
+    chunks: int | None = None
+    error: str | None = None
 
 
 class AskRequest(BaseModel):

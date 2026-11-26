@@ -1,6 +1,7 @@
 from app.services.redis_client import r
 
-VIDEO_TTL_SECONDS = 60 * 60 * 24 * 7  # keep for 7 days
+DONE_TTL = 60 * 60 * 24 * 7   # completed videos kept 7 days
+IN_PROGRESS_TTL = 60 * 60     # a stuck job expires after 1 hour
 
 
 def _key(video_id: str) -> str:
@@ -8,9 +9,15 @@ def _key(video_id: str) -> str:
 
 
 def get_video(video_id: str) -> dict:
-    return r.hgetall(_key(video_id))  # {} if the key doesn't exist
+    return r.hgetall(_key(video_id))
 
 
-def mark_completed(video_id: str, chunks: int) -> None:
-    r.hset(_key(video_id), mapping={"status": "COMPLETED", "chunks": chunks})
-    r.expire(_key(video_id), VIDEO_TTL_SECONDS)
+def start_job(video_id: str) -> None:
+    r.delete(_key(video_id))  # clear any old FAILED state and error
+    set_status(video_id, "PENDING")
+
+
+def set_status(video_id: str, status: str, **extra) -> None:
+    r.hset(_key(video_id), mapping={"status": status, **extra})
+    ttl = DONE_TTL if status == "COMPLETED" else IN_PROGRESS_TTL
+    r.expire(_key(video_id), ttl)
