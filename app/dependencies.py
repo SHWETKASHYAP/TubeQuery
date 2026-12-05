@@ -1,4 +1,4 @@
-import logging
+import logging                    #-- Python library to log(record) events such as errors, warnings, and debug messages.
 
 from fastapi import HTTPException, Request, Response
 

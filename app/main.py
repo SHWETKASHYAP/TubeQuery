@@ -1,4 +1,5 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks, Response
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Response, Depends
+from app.dependencies import rate_limit
 from app.schemas import (
     IngestRequest, IngestResponse, StatusResponse,
     AskRequest, AskResponse, Source,
@@ -18,7 +19,9 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/api/v1/videos/ingest", response_model=IngestResponse, status_code=202)
+@app.post("/api/v1/videos/ingest", response_model=IngestResponse, status_code=202,
+    dependencies=[Depends(rate_limit("ingest", limit=5, window_seconds=3600))]
+)
 def ingest(req: IngestRequest, background_tasks: BackgroundTasks, response: Response):
     try:
         video_id = extract_video_id(req.url)
@@ -57,7 +60,9 @@ def video_status(video_id: str):
         error=data.get("error"),
     )
 
-@app.post("/api/v1/videos/ask", response_model=AskResponse)
+@app.post("/api/v1/videos/ask", response_model=AskResponse,
+          dependencies=[Depends(rate_limit("ask", limit=2, window_seconds=60))]
+)
 def ask(req: AskRequest):
     chunks = search_chunks(req.video_id, req.question, k=4)
     if not chunks:
